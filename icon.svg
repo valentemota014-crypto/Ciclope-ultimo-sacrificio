@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="55%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#06070a"/>
+    </radialGradient>
+    <radialGradient id="rubyGlow" cx="58%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#ef4444" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#dc2626" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#dc2626" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="22%" stop-color="#fca5a5"/>
+      <stop offset="55%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#b91c1c" stop-opacity="0.2"/>
+    </linearGradient>
+    <linearGradient id="suit" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="60%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#ca8a04"/>
+    </linearGradient>
+    <clipPath id="rounded">
+      <rect x="0" y="0" width="512" height="512" rx="108"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#rounded)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <rect width="512" height="512" fill="url(#rubyGlow)"/>
+
+    <!-- Subtle star specks -->
+    <circle cx="92" cy="86" r="3" fill="#ffffff" opacity="0.55"/>
+    <circle cx="418" cy="108" r="2.5" fill="#ffffff" opacity="0.45"/>
+    <circle cx="144" cy="144" r="1.8" fill="#ffffff" opacity="0.4"/>
+    <circle cx="384" cy="410" r="2.2" fill="#fca5a5" opacity="0.5"/>
+    <circle cx="78" cy="390" r="2.8" fill="#93c5fd" opacity="0.35"/>
+
+    <!-- Optic blast cone sweeping right -->
+    <polygon points="274,218 512,174 512,296 274,252" fill="#ef4444" opacity="0.38"/>
+    <polygon points="276,226 512,196 512,274 276,244" fill="url(#beam)"/>
+    <polygon points="276,231 512,216 512,254 276,239" fill="#ffffff" opacity="0.92"/>
+
+    <!-- Shoulders / suit silhouette -->
+    <path d="M98,480 C110,368 174,332 250,332 C326,332 386,368 400,480 Z" fill="url(#suit)"/>
+    <!-- Yellow X-harness straps -->
+    <path d="M168,354 L318,480" stroke="url(#gold)" stroke-width="24" stroke-linecap="round"/>
+    <path d="M330,354 L180,480" stroke="url(#gold)" stroke-width="24" stroke-linecap="round"/>
+    <circle cx="249" cy="417" r="24" fill="#ef4444" stroke="#facc15" stroke-width="8"/>
+
+    <!-- Head -->
+    <circle cx="244" cy="236" r="100" fill="#f1b99a"/>
+    <!-- Hair -->
+    <path d="M142,226 C140,148 192,114 252,116 C310,118 348,154 344,214 C324,186 292,172 252,174 C216,176 184,182 154,212 Z" fill="#5c2d16"/>
+    <!-- Chin shading -->
+    <path d="M196,294 Q244,322 292,294" fill="none" stroke="#c08467" stroke-width="8" stroke-linecap="round" opacity="0.5"/>
+
+    <!-- Classic golden visor -->
+    <rect x="148" y="200" width="194" height="68" rx="28" fill="url(#gold)" stroke="#92400e" stroke-width="5"/>
+    <!-- Visor ruby glass slit -->
+    <rect x="190" y="218" width="136" height="32" rx="14" fill="#991b1b"/>
+    <rect x="198" y="223" width="122" height="22" rx="10" fill="#ef4444"/>
+    <rect x="212" y="228" width="98" height="12" rx="6" fill="#fef2f2"/>
+
+    <!-- Border accent -->
+    <rect x="8" y="8" width="496" height="496" rx="102" fill="none" stroke="#ef4444" stroke-width="4" stroke-opacity="0.35"/>
+  </g>
+</svg>

@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ciclope: Último Sacrifício</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #06070a;
+    overflow: hidden;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    color: #f8fafc;
+  }
+  #stage-wrapper {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  #game-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0d0f14;
+  }
+  /* Força modo horizontal (paisagem) quando o celular estiver em pé */
+  @media screen and (orientation: portrait) {
+    #game-stage {
+      width: 100vh;
+      height: 100vw;
+      transform: rotate(90deg);
+      transform-origin: center center;
+      flex-shrink: 0;
+    }
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  #ui-overlay {
+    position: absolute;
+    top: 14px;
+    left: 18px;
+    right: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hud-pill {
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    padding: 7px 15px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  }
+  #visor-btn {
+    position: absolute;
+    bottom: 18px;
+    right: 20px;
+    z-index: 20;
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    color: #ffffff;
+    border: 2px solid #fecaca;
+    border-radius: 999px;
+    padding: 12px 22px;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    cursor: pointer;
+    box-shadow: 0 0 24px rgba(239, 68, 68, 0.75);
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+    text-transform: uppercase;
+  }
+  #visor-btn:hover { transform: scale(1.05); box-shadow: 0 0 32px rgba(248, 113, 113, 0.95); }
+  #visor-btn:active { transform: scale(0.95); }
+  #visor-btn.hidden { display: none; }
+
+  #play-again-btn {
+    position: absolute;
+    bottom: 12%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 25;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #ffffff;
+    border: 2px solid #93c5fd;
+    border-radius: 999px;
+    padding: 12px 28px;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    box-shadow: 0 0 24px rgba(37, 99, 235, 0.7);
+    text-transform: uppercase;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease, transform 0.15s ease;
+  }
+  #play-again-btn.visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  #play-again-btn:hover { transform: translateX(-50%) scale(1.05); }
+  #play-again-btn:active { transform: translateX(-50%) scale(0.96); }
+
+  .screen-modal {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(17, 24, 39, 0.86), rgba(6, 8, 13, 0.95));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    z-index: 30;
+    backdrop-filter: blur(4px);
+  }
+  .screen-modal.hidden { display: none; }
+  h1 {
+    font-size: clamp(24px, 4vw, 40px);
+    color: #f87171;
+    text-shadow: 0 0 22px rgba(239, 68, 68, 0.75);
+    margin-bottom: 10px;
+    letter-spacing: 1.4px;
+  }
+  p.desc {
+    max-width: 540px;
+    font-size: clamp(13px, 2vw, 16px);
+    color: #cbd5e1;
+    line-height: 1.5;
+    margin-bottom: 20px;
+  }
+  .primary-btn {
+    background: linear-gradient(135deg, #2563eb, #1e40af);
+    color: #ffffff;
+    border: 2px solid #93c5fd;
+    border-radius: 999px;
+    padding: 13px 34px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 1px;
+    box-shadow: 0 0 22px rgba(59, 130, 246, 0.65);
+    text-transform: uppercase;
+  }
+  .primary-btn:hover { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+  .hint { margin-top: 12px; font-size: 12px; color: #94a3b8; }
+</style>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script>  <meta name="theme-color" content="#0d0f14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+</head>
+<body>
+<div id="stage-wrapper">
+  <div id="game-stage">
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="ui-overlay">
+      <div class="hud-pill" id="round-hud">Round 1 / 4</div>
+      <div class="hud-pill" id="enemies-hud">Sentinelas: 10</div>
+    </div>
+
+    <button id="visor-btn" class="hidden">Tirar Visor (Raio Máximo)</button>
+    <button id="play-again-btn">Jogar Novamente</button>
+
+    <div id="start-screen" class="screen-modal">
+      <h1>CICLOPE: ÚLTIMO SACRIFÍCIO</h1>
+      <p class="desc">Segure na tela para disparar raios ópticos contínuos sem recarga. Mire na <strong>cabeça (2,0s)</strong> para destruir mais rápido que no <strong>corpo (3,5s)</strong>. Quando o cerco apertar, tire o visor.</p>
+      <button class="primary-btn" id="start-btn">Iniciar Missão</button>
+      <div class="hint">Não deixe nenhum Sentinela encostar no Ciclope.</div>
+    </div>
+
+    <div id="gameover-screen" class="screen-modal hidden">
+      <h1>TERRA CONQUISTADA</h1>
+      <p class="desc">Um Sentinela alcançou o Ciclope antes que o sacrifício pudesse salvar a humanidade.</p>
+      <button class="primary-btn" id="retry-btn">Jogar Novamente</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const stage = document.getElementById('game-stage');
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const roundHud = document.getElementById('round-hud');
+const enemiesHud = document.getElementById('enemies-hud');
+const visorBtn = document.getElementById('visor-btn');
+const playAgainBtn = document.getElementById('play-again-btn');
+const startScreen = document.getElementById('start-screen');
+const gameoverScreen = document.getElementById('gameover-screen');
+const startBtn = document.getElementById('start-btn');
+const retryBtn = document.getElementById('retry-btn');
+
+let width = 960;
+let height = 540;
+let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+function isPortraitRotated() {
+  return window.innerHeight > window.innerWidth;
+}
+
+function resizeCanvas() {
+  const rect = stage.getBoundingClientRect();
+  width = Math.max(480, rect.width);
+  height = Math.max(270, rect.height);
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(width * dpr);
+  canvas.height = Math.floor(height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  buildEnvironment();
+}
+
+window.addEventListener('resize', resizeCanvas);
+
+// Áudio sintetizado
+let audioCtx = null;
+let beamOsc = null;
+let beamSub = null;
+let beamGain = null;
+let sadMusicTimer = null;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function startBeamSound() {
+  if (!audioCtx || beamOsc) return;
+  beamOsc = audioCtx.createOscillator();
+  beamSub = audioCtx.createOscillator();
+  beamGain = audioCtx.createGain();
+  beamOsc.type = 'sawtooth';
+  beamSub.type = 'sine';
+  beamOsc.frequency.setValueAtTime(155, audioCtx.currentTime);
+  beamSub.frequency.setValueAtTime(77.5, audioCtx.currentTime);
+  beamGain.gain.setValueAtTime(0.055, audioCtx.currentTime);
+  beamOsc.connect(beamGain);
+  beamSub.connect(beamGain);
+  beamGain.connect(audioCtx.destination);
+  beamOsc.start();
+  beamSub.start();
+}
+
+function stopBeamSound() {
+  if (beamOsc) {
+    try { beamOsc.stop(); beamOsc.disconnect(); } catch (e) {}
+    try { beamSub.stop(); beamSub.disconnect(); } catch (e) {}
+    beamOsc = null;
+    beamSub = null;
+    beamGain = null;
+  }
+}
+
+function playExplosionSound(duration = 1.6, volume = 0.28) {
+  if (!audioCtx) return;
+  const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * (duration * 0.35)));
+  }
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(240, audioCtx.currentTime);
+  filter.frequency.exponentialRampToValueAtTime(38, audioCtx.currentTime + duration);
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
+  noise.start();
+}
+
+function playUltimateSound() {
+  if (!audioCtx) return;
+  const osc1 = audioCtx.createOscillator();
+  const osc2 = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc1.type = 'sawtooth';
+  osc2.type = 'triangle';
+  osc1.frequency.setValueAtTime(100, audioCtx.currentTime);
+  osc1.frequency.linearRampToValueAtTime(230, audioCtx.currentTime + 3.5);
+  osc2.frequency.setValueAtTime(55, audioCtx.currentTime);
+  osc2.frequency.linearRampToValueAtTime(115, audioCtx.currentTime + 3.5);
+  gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+  gain.gain.linearRampToValueAtTime(0.25, audioCtx.currentTime + 3.0);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 3.7);
+  osc1.connect(gain);
+  osc2.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc1.start();
+  osc2.start();
+  osc1.stop(audioCtx.currentTime + 3.7);
+  osc2.stop(audioCtx.currentTime + 3.7);
+  playExplosionSound(3.6, 0.24);
+}
+
+function startSadMusic() {
+  if (!audioCtx || sadMusicTimer) return;
+  const notes = [
+    220.00, 261.63, 329.63, 293.66,
+    174.61, 220.00, 261.63, 246.94,
+    130.81, 196.00, 246.94, 220.00,
+    164.81, 207.65, 246.94, 220.00
+  ];
+  let step = 0;
+  function playNote() {
+    if (!audioCtx) return;
+    const freq = notes[step % notes.length];
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const pad = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    pad.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    pad.frequency.setValueAtTime(freq * 0.5, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.095, now + 0.2);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.5);
+    osc.connect(gain);
+    pad.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    pad.start(now);
+    osc.stop(now + 1.55);
+    pad.stop(now + 1.55);
+    step++;
+  }
+  playNote();
+  sadMusicTimer = setInterval(playNote, 960);
+}
+
+function stopSadMusic() {
+  if (sadMusicTimer) {
+    clearInterval(sadMusicTimer);
+    sadMusicTimer = null;
+  }
+}
+
+const ROUNDS = [
+  { count: 10, speedMin: 60, speedMax: 84 },
+  { count: 15, speedMin: 78, speedMax: 106 },
+  { count: 20, speedMin: 96, speedMax: 130 },
+  { count: 30, speedMin: 148, speedMax: 198 }
+];
+
+let state = 'start';
+let currentRound = 0;
+let roundBannerTimer = 0;
+let sentinels = [];
+let particles = [];
+let ashParticles = [];
+let smokePlumes = [];
+let buildings = [];
+let stars = [];
+let firing = false;
+let pointer = { x: 650, y: 270 };
+let ultimateTimer = 0;
+let spaceTimer = 0;
+let creditsAlpha = 0;
+let screenShake = 0;
+let lastTime = 0;
+
+function buildEnvironment() {
+  buildings = [];
+  let x = -10;
+  while (x < width + 80) {
+    const w = 42 + Math.random() * 64;
+    const h = 65 + Math.random() * (height * 0.36);
+    const jagged = [];
+    const steps = 4;
+    for (let i = 0; i <= steps; i++) {
+      jagged.push({ dx: (w / steps) * i, dy: (Math.random() - 0.5) * 28 });
+    }
+    buildings.push({ x, w, h, jagged });
+    x += w - 8;
+  }
+
+  stars = [];
+  for (let i = 0; i < 160; i++) {
+    stars.push({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: 0.6 + Math.random() * 1.9,
+      a: 0.35 + Math.random() * 0.65,
+      twinkle: Math.random() * Math.PI * 2
+    });
+  }
+
+  ashParticles = [];
+  for (let i = 0; i < 65; i++) {
+    ashParticles.push({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      vx: -18 - Math.random() * 28,
+      vy: 14 + Math.random() * 24,
+      size: 1.5 + Math.random() * 2.5
+    });
+  }
+
+  smokePlumes = [];
+  for (let i = 0; i < 6; i++) {
+    smokePlumes.push({
+      x: width * (0.2 + i * 0.14),
+      y: height * 0.78,
+      r: 35 + Math.random() * 45,
+      speed: 8 + Math.random() * 10
+    });
+  }
+}
+
+resizeCanvas();
+
+function getCyclopsPos() {
+  return {
+    x: Math.max(76, width * 0.12),
+    y: height * 0.85
+  };
+}
+
+function getEyeOrigin() {
+  const c = getCyclopsPos();
+  return {
+    x: c.x + 12,
+    y: c.y - 102
+  };
+}
+
+function spawnRound(roundIdx) {
+  const cfg = ROUNDS[roundIdx];
+  sentinels = [];
+  const groundY = height * 0.85;
+  for (let i = 0; i < cfg.count; i++) {
+    const scale = 0.86 + Math.random() * 0.22;
+    const spacing = roundIdx === 3 ? 34 : 58;
+    sentinels.push({
+      x: width + 60 + i * spacing + Math.random() * 32,
+      y: groundY,
+      scale,
+      speed: cfg.speedMin + Math.random() * (cfg.speedMax - cfg.speedMin),
+      headHp: 2.0,
+      maxHeadHp: 2.0,
+      bodyHp: 3.5,
+      maxBodyHp: 3.5,
+      walkPhase: Math.random() * Math.PI * 2,
+      hitZone: null
+    });
+  }
+  updateHud();
+}
+
+function updateHud() {
+  roundHud.textContent = `Round ${currentRound + 1} / 4`;
+  enemiesHud.textContent = `Sentinelas: ${sentinels.length}`;
+}
+
+function tryEnterLandscapeFullscreen() {
+  const el = document.documentElement;
+  if (el.requestFullscreen) {
+    el.requestFullscreen().catch(() => {});
+  } else if (el.webkitRequestFullscreen) {
+    el.webkitRequestFullscreen();
+  }
+  if (screen.orientation && screen.orientation.lock) {
+    screen.orientation.lock('landscape').catch(() => {});
+  }
+}
+
+function startGame() {
+  initAudio();
+  tryEnterLandscapeFullscreen();
+  stopSadMusic();
+  stopBeamSound();
+  currentRound = 0;
+  particles = [];
+  ultimateTimer = 0;
+  spaceTimer = 0;
+  creditsAlpha = 0;
+  firing = false;
+  startScreen.classList.add('hidden');
+  gameoverScreen.classList.add('hidden');
+  playAgainBtn.classList.remove('visible');
+  visorBtn.classList.remove('hidden');
+  resizeCanvas();
+  beginRound(0);
+}
+
+function beginRound(idx) {
+  currentRound = idx;
+  state = 'round_intro';
+  roundBannerTimer = 1.7;
+  spawnRound(idx);
+}
+
+function triggerUltimate() {
+  if (state !== 'playing' && state !== 'round_intro') return;
+  initAudio();
+  firing = false;
+  stopBeamSound();
+  state = 'ultimate';
+  ultimateTimer = 3.6;
+  visorBtn.classList.add('hidden');
+  playUltimateSound();
+}
+
+visorBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  triggerUltimate();
+});
+
+startBtn.addEventListener('click', startGame);
+retryBtn.addEventListener('click', startGame);
+playAgainBtn.addEventListener('click', startGame);
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') {
+    triggerUltimate();
+  }
+});
+
+// Converte toque/mouse corretamente mesmo quando rotacionado 90 graus no celular em pé
+function setPointer(clientX, clientY) {
+  const rect = stage.getBoundingClientRect();
+  if (isPortraitRotated()) {
+    const localX = clientY - rect.top;
+    const localY = rect.right - clientX;
+    pointer.x = localX;
+    pointer.y = localY;
+  } else {
+    pointer.x = clientX - rect.left;
+    pointer.y = clientY - rect.top;
+  }
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (state !== 'playing' && state !== 'round_intro') return;
+  initAudio();
+  setPointer(e.clientX, e.clientY);
+  firing = true;
+  startBeamSound();
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  setPointer(e.clientX, e.clientY);
+});
+
+window.addEventListener('pointerup', () => {
+  firing = false;
+  stopBeamSound();
+});
+
+function addSparks(x, y, color, count = 5) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 45 + Math.random() * 150;
+    particles.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 35,
+      life: 0.25 + Math.random() * 0.35,
+      maxLife: 0.6,
+      color,
+      size: 2.2 + Math.random() * 3.2
+    });
+  }
+}
+
+function explodeSentinel(s) {
+  playExplosionSound(0.65, 0.14);
+  for (let i = 0; i < 28; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 65 + Math.random() * 220;
+    particles.push({
+      x: s.x,
+      y: s.y - 58 * s.scale,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 65,
+      life: 0.5 + Math.random() * 0.5,
+      maxLife: 1.0,
+      color: i % 2 === 0 ? '#f97316' : '#a855f7',
+      size: 3 + Math.random() * 5
+    });
+  }
+}
+
+function lineIntersectsBox(x1, y1, x2, y2, bx, by, bw, bh) {
+  const steps = 30;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const px = x1 + (x2 - x1) * t;
+    const py = y1 + (y2 - y1) * t;
+    if (px >= bx && px <= bx + bw && py >= by && py <= by + bh) {
+      return { hit: true, x: px, y: py };
+    }
+  }
+  return { hit: false };
+}
+
+function update(dt) {
+  for (const a of ashParticles) {
+    a.x += a.vx * dt;
+    a.y += a.vy * dt;
+    if (a.x < 0) a.x = width;
+    if (a.y > height) a.y = 0;
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 180 * dt;
+    p.life -= dt;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  if (screenShake > 0) {
+    screenShake = Math.max(0, screenShake - dt * 26);
+  }
+
+  if (state === 'round_intro') {
+    roundBannerTimer -= dt;
+    if (roundBannerTimer <= 0) {
+      state = 'playing';
+    }
+    return;
+  }
+
+  if (state === 'playing') {
+    const cyclops = getCyclopsPos();
+    const eye = getEyeOrigin();
+
+    let beamEndX = pointer.x;
+    let beamEndY = pointer.y;
+    if (firing) {
+      const dx = pointer.x - eye.x;
+      const dy = pointer.y - eye.y;
+      const len = Math.hypot(dx, dy) || 1;
+      beamEndX = eye.x + (dx / len) * (width * 1.5);
+      beamEndY = eye.y + (dy / len) * (width * 1.5);
+    }
+
+    for (let i = sentinels.length - 1; i >= 0; i--) {
+      const s = sentinels[i];
+      s.x -= s.speed * dt;
+      s.walkPhase += dt * (s.speed * 0.08);
+      s.hitZone = null;
+
+      if (s.x - 24 * s.scale <= cyclops.x + 24) {
+        firing = false;
+        stopBeamSound();
+        state = 'gameover';
+        visorBtn.classList.add('hidden');
+        gameoverScreen.classList.remove('hidden');
+        playExplosionSound(1.2, 0.25);
+        return;
+      }
+
+      if (firing) {
+        const sc = s.scale;
+        const headBox = {
+          x: s.x - 16 * sc,
+          y: s.y - 126 * sc,
+          w: 32 * sc,
+          h: 28 * sc
+        };
+        const bodyBox = {
+          x: s.x - 26 * sc,
+          y: s.y - 98 * sc,
+          w: 52 * sc,
+          h: 98 * sc
+        };
+
+        const headHit = lineIntersectsBox(eye.x, eye.y, beamEndX, beamEndY, headBox.x, headBox.y, headBox.w, headBox.h);
+        if (headHit.hit) {
+          s.headHp -= dt;
+          s.hitZone = 'head';
+          addSparks(headHit.x, headHit.y, '#fef08a', 2);
+          if (s.headHp <= 0) {
+            explodeSentinel(s);
+            sentinels.splice(i, 1);
+            updateHud();
+            continue;
+          }
+        } else {
+          const bodyHit = lineIntersectsBox(eye.x, eye.y, beamEndX, beamEndY, bodyBox.x, bodyBox.y, bodyBox.w, bodyBox.h);
+          if (bodyHit.hit) {
+            s.bodyHp -= dt;
+            s.hitZone = 'body';
+            addSparks(bodyHit.x, bodyHit.y, '#ef4444', 2);
+            if (s.bodyHp <= 0) {
+              explodeSentinel(s);
+              sentinels.splice(i, 1);
+              updateHud();
+              continue;
+            }
+          }
+        }
+      }
+    }
+
+    if (sentinels.length === 0) {
+      if (currentRound < ROUNDS.length - 1) {
+        beginRound(currentRound + 1);
+      } else {
+        triggerUltimate();
+      }
+    }
+  } else if (state === 'ultimate') {
+    ultimateTimer -= dt;
+    screenShake = 15;
+    if (sentinels.length > 0 && ultimateTimer < 2.8) {
+      for (const s of sentinels) {
+        explodeSentinel(s);
+      }
+      sentinels = [];
+      updateHud();
+    }
+    if (ultimateTimer <= 0) {
+      state = 'space_cutscene';
+      spaceTimer = 0;
+      playExplosionSound(3.5, 0.35);
+      startSadMusic();
+    }
+  } else if (state === 'space_cutscene') {
+    spaceTimer += dt;
+    if (spaceTimer > 3.2) {
+      creditsAlpha = Math.min(1, creditsAlpha + dt * 0.45);
+    }
+    if (creditsAlpha >= 0.85) {
+      playAgainBtn.classList.add('visible');
+    }
+  }
+}
+
+function drawDestroyedEarth() {
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+  skyGrad.addColorStop(0, '#0a0c10');
+  skyGrad.addColorStop(0.5, '#1e222b');
+  skyGrad.addColorStop(1, '#2f333d');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  const glow = ctx.createRadialGradient(width * 0.72, height * 0.35, 10, width * 0.72, height * 0.35, 260);
+  glow.addColorStop(0, 'rgba(239, 68, 68, 0.16)');
+  glow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, width, height);
+
+  const groundY = height * 0.85;
+  ctx.fillStyle = '#151820';
+  for (const b of buildings) {
+    ctx.beginPath();
+    ctx.moveTo(b.x, groundY);
+    for (const pt of b.jagged) {
+      ctx.lineTo(b.x + pt.dx, groundY - b.h + pt.dy);
+    }
+    ctx.lineTo(b.x + b.w, groundY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+    for (let wy = groundY - b.h + 22; wy < groundY - 14; wy += 20) {
+      if ((Math.floor(b.x + wy) % 3) === 0) {
+        ctx.fillRect(b.x + 10, wy, 7, 10);
+      }
+    }
+    ctx.fillStyle = '#151820';
+  }
+
+  for (const sm of smokePlumes) {
+    const smGrad = ctx.createRadialGradient(sm.x, sm.y, 4, sm.x, sm.y - 30, sm.r);
+    smGrad.addColorStop(0, 'rgba(71, 85, 105, 0.16)');
+    smGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+    ctx.fillStyle = smGrad;
+    ctx.beginPath();
+    ctx.arc(sm.x, sm.y - 20, sm.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const groundGrad = ctx.createLinearGradient(0, groundY, 0, height);
+  groundGrad.addColorStop(0, '#3f434d');
+  groundGrad.addColorStop(1, '#181a1f');
+  ctx.fillStyle = groundGrad;
+  ctx.fillRect(0, groundY, width, height - groundY);
+
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, groundY);
+  ctx.lineTo(width, groundY);
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.35)';
+  for (const a of ashParticles) {
+    ctx.beginPath();
+    ctx.arc(a.x, a.y, a.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// Visual estilizado arredondado original do Ciclope
+function drawStylizedCyclops(x, y, isUltimate) {
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Sombra no solo
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 30, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Pernas arredondadas
+  ctx.fillStyle = '#1d4ed8';
+  ctx.beginPath();
+  ctx.roundRect(-18, -46, 14, 44, 7);
+  ctx.roundRect(4, -46, 14, 44, 7);
+  ctx.fill();
+
+  // Botas amarelas clássicas
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.roundRect(-20, -18, 18, 18, 6);
+  ctx.roundRect(4, -18, 18, 18, 6);
+  ctx.fill();
+
+  // Tronco arredondado azul com gradiente suave
+  const torsoGrad = ctx.createLinearGradient(-22, -92, 22, -40);
+  torsoGrad.addColorStop(0, '#2563eb');
+  torsoGrad.addColorStop(1, '#1e3a8a');
+  ctx.fillStyle = torsoGrad;
+  ctx.beginPath();
+  ctx.roundRect(-22, -90, 44, 52, 18);
+  ctx.fill();
+
+  // Suspensórios amarelos em X e cinto
+  ctx.strokeStyle = '#facc15';
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-15, -85);
+  ctx.lineTo(15, -48);
+  ctx.moveTo(15, -85);
+  ctx.lineTo(-15, -48);
+  ctx.stroke();
+
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.roundRect(-21, -48, 42, 8, 4);
+  ctx.fill();
+
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.arc(0, -44, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Braços arredondados
+  ctx.fillStyle = '#2563eb';
+  ctx.beginPath();
+  ctx.roundRect(-31, -84, 12, 34, 6);
+  ctx.fill();
+
+  // Braço direito levantado perto do visor
+  ctx.save();
+  ctx.translate(22, -80);
+  ctx.rotate(-0.65);
+  ctx.fillStyle = '#2563eb';
+  ctx.beginPath();
+  ctx.roundRect(-6, -24, 12, 30, 6);
+  ctx.fill();
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.arc(0, -25, 6.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Luva esquerda
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.arc(-25, -50, 6.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cabeça arredondada
+  ctx.fillStyle = '#f1b99a';
+  ctx.beginPath();
+  ctx.arc(0, -104, 18, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cabelo castanho estilizado no topo
+  ctx.fillStyle = '#5c2d16';
+  ctx.beginPath();
+  ctx.arc(0, -109, 18.5, Math.PI * 1.02, Math.PI * 1.98);
+  ctx.quadraticCurveTo(10, -118, 0, -114);
+  ctx.quadraticCurveTo(-10, -118, -18, -109);
+  ctx.fill();
+
+  if (!isUltimate) {
+    // Visor dourado arredondado com brilho rubi
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.roundRect(-14, -109, 32, 11, 5);
+    ctx.fill();
+
+    ctx.fillStyle = '#ef4444';
+    ctx.shadowColor = '#ef4444';
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.roundRect(-4, -106.5, 20, 6, 3);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  } else {
+    // Olhos liberando energia pura sem o visor
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#ef4444';
+    ctx.shadowBlur = 26;
+    ctx.beginPath();
+    ctx.arc(8, -103, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Visor voando ao lado
+    ctx.save();
+    ctx.translate(34, -92);
+    ctx.rotate(0.45);
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.roundRect(-12, -5, 24, 10, 4);
+    ctx.fill();
+    ctx.fillStyle = '#991b1b';
+    ctx.beginPath();
+    ctx.roundRect(-9, -2.5, 18, 5, 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function drawSentinel(s) {
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  const sc = s.scale;
+  ctx.scale(sc, sc);
+
+  const stride = Math.sin(s.walkPhase) * 9;
+
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 32, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#3b0764';
+  ctx.strokeStyle = '#6b21a8';
+  ctx.lineWidth = 2;
+  ctx.fillRect(-20 + stride, -48, 15, 48);
+  ctx.strokeRect(-20 + stride, -48, 15, 48);
+
+  ctx.fillRect(5 - stride, -48, 15, 48);
+  ctx.strokeRect(5 - stride, -48, 15, 48);
+
+  const bodyHit = s.hitZone === 'body';
+  ctx.fillStyle = bodyHit ? '#dc2626' : '#4c1d95';
+  ctx.strokeStyle = bodyHit ? '#fca5a5' : '#9333ea';
+  ctx.lineWidth = 2.5;
+  ctx.fillRect(-25, -98, 50, 52);
+  ctx.strokeRect(-25, -98, 50, 52);
+
+  ctx.fillStyle = '#1e1b4b';
+  ctx.fillRect(-16, -90, 32, 22);
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.arc(0, -79, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#581c87';
+  ctx.fillRect(-35, -96, 10, 44);
+  ctx.strokeRect(-35, -96, 10, 44);
+  ctx.fillRect(25, -96, 10, 44);
+  ctx.strokeRect(25, -96, 10, 44);
+
+  const headHit = s.hitZone === 'head';
+  ctx.fillStyle = headHit ? '#facc15' : '#5b21b6';
+  ctx.strokeStyle = headHit ? '#fef08a' : '#a855f7';
+  ctx.fillRect(-15, -126, 30, 26);
+  ctx.strokeRect(-15, -126, 30, 26);
+
+  ctx.fillStyle = '#ef4444';
+  ctx.shadowColor = '#ef4444';
+  ctx.shadowBlur = 8;
+  ctx.fillRect(-11, -117, 8, 4);
+  ctx.fillRect(1, -117, 8, 4);
+  ctx.shadowBlur = 0;
+
+  if (s.headHp < s.maxHeadHp || s.bodyHp < s.maxBodyHp) {
+    const totalPct = Math.max(0, Math.min(s.headHp / s.maxHeadHp, s.bodyHp / s.maxBodyHp));
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.fillRect(-22, -138, 44, 5);
+    ctx.fillStyle = headHit ? '#facc15' : '#ef4444';
+    ctx.fillRect(-22, -138, 44 * totalPct, 5);
+  }
+
+  ctx.restore();
+}
+
+function drawOpticBeam() {
+  if (!firing || (state !== 'playing' && state !== 'round_intro')) return;
+  const eye = getEyeOrigin();
+  const dx = pointer.x - eye.x;
+  const dy = pointer.y - eye.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const endX = eye.x + (dx / len) * (width * 1.5);
+  const endY = eye.y + (dy / len) * (width * 1.5);
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(239, 68, 68, 0.36)';
+  ctx.lineWidth = 20 + Math.sin(performance.now() * 0.05) * 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(eye.x, eye.y);
+  ctx.lineTo(endX, endY);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(eye.x, eye.y);
+  ctx.lineTo(endX, endY);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(eye.x, eye.y);
+  ctx.lineTo(endX, endY);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawUltimateBeam() {
+  const eye = getEyeOrigin();
+  const progress = 1 - (ultimateTimer / 3.6);
+  const beamHeight = 65 + progress * (height * 1.4);
+
+  ctx.save();
+  const grad = ctx.createLinearGradient(eye.x, eye.y, width, eye.y);
+  grad.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+  grad.addColorStop(0.25, 'rgba(239, 68, 68, 0.94)');
+  grad.addColorStop(1, 'rgba(185, 28, 28, 0.88)');
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(eye.x, eye.y - 12);
+  ctx.lineTo(width + 120, eye.y - beamHeight);
+  ctx.lineTo(width + 120, eye.y + beamHeight);
+  ctx.lineTo(eye.x, eye.y + 12);
+  ctx.closePath();
+  ctx.fill();
+
+  for (let i = 0; i < 6; i++) {
+    const ringX = eye.x + ((performance.now() * 0.9 + i * 200) % (width + 140));
+    const ringR = 26 + (ringX - eye.x) * 0.28;
+    ctx.strokeStyle = 'rgba(254, 202, 202, 0.75)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(ringX, eye.y, ringR * 0.25, ringR, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = `rgba(254, 226, 226, ${Math.min(0.88, progress * 0.78)})`;
+  ctx.fillRect(0, 0, width, height);
+  ctx.restore();
+}
+
+function drawSpaceCutscene() {
+  const bgGrad = ctx.createRadialGradient(width * 0.75, height * 0.55, 20, width * 0.5, height * 0.5, width);
+  bgGrad.addColorStop(0, '#0f172a');
+  bgGrad.addColorStop(0.5, '#050811');
+  bgGrad.addColorStop(1, '#020308');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  for (const st of stars) {
+    const pulse = 0.7 + 0.3 * Math.sin(performance.now() * 0.003 + st.twinkle);
+    ctx.fillStyle = `rgba(255, 255, 255, ${st.a * pulse})`;
+    ctx.beginPath();
+    ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const earthX = width * 0.77;
+  const earthY = height * 0.56;
+  const earthR = Math.min(width, height) * 0.24;
+  const exp = Math.min(1, spaceTimer / 4.2);
+
+  ctx.save();
+  ctx.translate(earthX, earthY);
+
+  if (exp < 0.88) {
+    // Atmosfera azul brilhante
+    const atmoGrad = ctx.createRadialGradient(0, 0, earthR * 0.85, 0, 0, earthR * 1.18);
+    atmoGrad.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+    atmoGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = atmoGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, earthR * 1.18 * (1 - exp * 0.25), 0, Math.PI * 2);
+    ctx.fill();
+
+    // Planeta Terra com continentes estilizados
+    const planetGrad = ctx.createRadialGradient(-earthR * 0.3, -earthR * 0.3, earthR * 0.1, 0, 0, earthR);
+    planetGrad.addColorStop(0, '#38bdf8');
+    planetGrad.addColorStop(0.55, '#1d4ed8');
+    planetGrad.addColorStop(1, '#0f172a');
+    ctx.fillStyle = planetGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, earthR * (1 - exp * 0.25), 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, earthR * (1 - exp * 0.25), 0, Math.PI * 2);
+    ctx.clip();
+
+    ctx.fillStyle = 'rgba(34, 197, 94, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(-earthR * 0.25, -earthR * 0.15, earthR * 0.35, earthR * 0.22, 0.4, 0, Math.PI * 2);
+    ctx.ellipse(earthR * 0.22, earthR * 0.2, earthR * 0.28, earthR * 0.34, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rachaduras de magma crescendo
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 3 + exp * 11;
+    for (let c = 0; c < 8; c++) {
+      const a = (c / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * earthR * 0.95, Math.sin(a) * earthR * 0.95);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Onda de choque e explosão da Terra
+  const blastR = earthR * (0.3 + exp * 2.5);
+  const blastGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, blastR);
+  blastGrad.addColorStop(0, `rgba(255, 255, 255, ${Math.max(0, 1 - exp)})`);
+  blastGrad.addColorStop(0.32, `rgba(251, 146, 60, ${Math.max(0, 0.95 - exp * 0.8)})`);
+  blastGrad.addColorStop(0.68, `rgba(220, 38, 38, ${Math.max(0, 0.78 - exp * 0.7)})`);
+  blastGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = blastGrad;
+  ctx.beginPath();
+  ctx.arc(0, 0, blastR, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (let d = 0; d < 28; d++) {
+    const ang = (d / 28) * Math.PI * 2 + d * 0.35;
+    const dist = earthR * 0.4 + spaceTimer * (48 + (d % 5) * 18);
+    ctx.fillStyle = d % 2 === 0 ? '#fb923c' : '#94a3b8';
+    ctx.beginPath();
+    ctx.arc(Math.cos(ang) * dist, Math.sin(ang) * dist, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Nave escapando apontada para o canto superior esquerdo
+  const shipT = Math.min(1.25, spaceTimer / 6.5);
+  const shipX = earthX - earthR * 0.65 - shipT * (width * 0.56);
+  const shipY = earthY - earthR * 0.42 - shipT * (height * 0.43);
+
+  ctx.save();
+  ctx.translate(shipX, shipY);
+  ctx.rotate(-Math.PI * 0.78);
+
+  const flameLen = 34 + Math.sin(performance.now() * 0.06) * 9;
+  const flameGrad = ctx.createLinearGradient(0, 0, -flameLen, 0);
+  flameGrad.addColorStop(0, '#ffffff');
+  flameGrad.addColorStop(0.45, '#38bdf8');
+  flameGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = flameGrad;
+  ctx.beginPath();
+  ctx.moveTo(-14, -6);
+  ctx.lineTo(-14 - flameLen, 0);
+  ctx.lineTo(-14, 6);
+  ctx.closePath();
+  ctx.fill();
+
+  // Fuselagem detalhada da nave
+  ctx.fillStyle = '#f1f5f9';
+  ctx.beginPath();
+  ctx.moveTo(26, 0);
+  ctx.lineTo(-14, -12);
+  ctx.lineTo(-9, 0);
+  ctx.lineTo(-14, 12);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#0284c7';
+  ctx.beginPath();
+  ctx.ellipse(5, 0, 8, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Créditos finais
+  if (creditsAlpha > 0) {
+    ctx.save();
+    ctx.fillStyle = `rgba(3, 5, 10, ${creditsAlpha * 0.74})`;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.globalAlpha = creditsAlpha;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = `700 ${Math.max(19, Math.min(32, width * 0.034))}px 'Segoe UI', sans-serif`;
+    ctx.fillText('Muito obrigado pelo seu sacrifício para salvar a Terra.', width / 2, height * 0.42);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = `600 ${Math.max(15, Math.min(22, width * 0.024))}px 'Segoe UI', sans-serif`;
+    ctx.fillText('Créditos: TR2 e Google', width / 2, height * 0.52);
+    ctx.restore();
+  }
+}
+
+function render() {
+  ctx.save();
+  if (screenShake > 0) {
+    const sx = (Math.random() - 0.5) * screenShake;
+    const sy = (Math.random() - 0.5) * screenShake;
+    ctx.translate(sx, sy);
+  }
+
+  if (state === 'space_cutscene') {
+    drawSpaceCutscene();
+  } else {
+    drawDestroyedEarth();
+    const c = getCyclopsPos();
+    drawStylizedCyclops(c.x, c.y, state === 'ultimate');
+
+    for (const s of sentinels) {
+      drawSentinel(s);
+    }
+
+    drawOpticBeam();
+
+    for (const p of particles) {
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    if (state === 'ultimate') {
+      drawUltimateBeam();
+    }
+
+    if (state === 'round_intro') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(9, 10, 15, 0.58)';
+      ctx.fillRect(0, height * 0.37, width, height * 0.2);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#facc15';
+      ctx.font = `900 ${Math.max(28, Math.min(52, width * 0.058))}px 'Segoe UI', sans-serif`;
+      ctx.fillText(`ROUND ${currentRound + 1}`, width / 2, height * 0.49);
+      ctx.restore();
+    }
+  }
+
+  ctx.restore();
+}
+
+function loop(timestamp) {
+  if (!lastTime) lastTime = timestamp;
+  const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+  lastTime = timestamp;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

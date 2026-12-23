@@ -1,0 +1,12 @@
+{
+  "appId": "com.tr2.ciclope",
+  "appName": "Ciclope: Último Sacrifício",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#06070a",
+    "allowMixedContent": false
+  }
+}
